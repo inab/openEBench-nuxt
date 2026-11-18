@@ -67,35 +67,15 @@
 					</span>
 				</span>
 			</div>
-			<div class="search-options-row">
-				<button
-					type="button"
-					class="search-options-trigger"
-					@click="searchOptionsOpen = !searchOptionsOpen"
-				>
-					<v-icon small color="white">
-						{{ searchOptionsOpen ? 'mdi-chevron-up' : 'mdi-chevron-down' }}
-					</v-icon>
-					<span
-						>Search in <strong>{{ searchOptionsLabel }}</strong></span
-					>
-				</button>
-			</div>
-
-			<div class="chips-panel" :class="{ 'is-open': searchOptionsOpen }">
-				<search-categories @selection-change="updateSearchCategoryLabels" />
-			</div>
 		</v-col>
 	</v-row>
 </template>
 
 <script>
 import { SearchTools } from '~/mixins/SearchTools';
-import SearchCategories from '~/components/Tools/Search/SearchCategories.vue';
 
 export default {
 	name: 'MainCard',
-	components: { SearchCategories },
 	mixins: [SearchTools],
 	props: {
 		breadcrumbs: {
@@ -106,39 +86,20 @@ export default {
 	data() {
 		return {
 			value: '',
-			selectedSearchCategoryLabels: [],
 			exampleValues: [
 				{ name: 'trimAl' },
 				{ name: 'cell barcode' },
 				{ name: 'differential protein abundance' },
 			],
-			searchingIn: [0, 1, 2, 3],
 		};
 	},
 	computed: {
-		searchOptionsOpen: {
-			get() {
-				return this.$store.getters['tool/searchOptionsOpen'];
-			},
-			set(value) {
-				this.$store.dispatch('tool/updateSearchOptionsOpen', value);
-			},
-		},
 		totalToolsGlobal() {
 			return this.$store.getters['tool/totalToolsGlobal'];
 		},
 		searchPlaceholder() {
 			if (!this.totalToolsGlobal) return 'Search tools...';
 			return `Search ${this.totalToolsGlobal.toLocaleString()} tools...`;
-		},
-		searchOptionsLabel() {
-			if (
-				!this.searchOptionsOpen ||
-				this.selectedSearchCategoryLabels.length === 0
-			) {
-				return 'all fields';
-			}
-			return this.selectedSearchCategoryLabels.join(', ');
 		},
 		searchedTerm() {
 			return this.$store.getters['tool/searchedTerm'];
@@ -155,9 +116,6 @@ export default {
 	methods: {
 		inputExample(value) {
 			this.value = value;
-		},
-		updateSearchCategoryLabels(labels) {
-			this.selectedSearchCategoryLabels = labels;
 		},
 		clearSearch() {
 			this.value = '';
@@ -256,38 +214,6 @@ export default {
 	text-decoration: underline;
 	text-underline-offset: 2px;
 	cursor: pointer;
-}
-
-.search-options-row {
-	display: flex;
-	justify-content: flex-start;
-	padding-left: 45px;
-}
-
-.search-options-trigger {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	color: rgba(255, 255, 255, 85%);
-	font-size: 12px;
-	line-height: 1.2;
-	background: transparent;
-	border: 0;
-	padding: 0;
-	cursor: pointer;
-}
-
-.chips-panel {
-	min-height: 46px;
-	padding-left: 36px;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity 0.25s;
-}
-
-.chips-panel.is-open {
-	opacity: 1;
-	pointer-events: auto;
 }
 
 ::v-deep .v-breadcrumbs__item {
