@@ -60,6 +60,18 @@
 					</span>
 				</template>
 			</div>
+			<!-- Term searches return only the top-ranked matches (max 200), so
+			     the counts below describe those matches, not the whole catalog. -->
+			<div v-if="isTermSearch" class="matches-note grey--text text--darken-1">
+				<v-icon small color="grey darken-1" class="mr-1">
+					mdi-information-outline
+				</v-icon>
+				<span>
+					Counts are based on the
+					<strong>{{ totalTools.toLocaleString() }} best matches</strong>
+					for “{{ searchedTerm.trim() }}”.
+				</span>
+			</div>
 			<v-divider class="mt-3 mb-0"></v-divider>
 			<v-expansion-panels v-model="expanded" accordion multiple flat>
 				<!--ViewSelector /-->
@@ -111,7 +123,12 @@ export default {
 	computed: {
 		...mapState({
 			filters: (state) => state.tool.filters,
+			totalTools: (state) => state.tool.totalTools,
+			searchedTerm: (state) => state.tool.searchedTerm || '',
 		}),
+		isTermSearch() {
+			return !!this.searchedTerm.trim() && this.totalTools > 0;
+		},
 		activeFilterGroups() {
 			const f = this.filters;
 			const order = [
@@ -165,6 +182,14 @@ export default {
 };
 </script>
 <style scoped>
+.matches-note {
+	display: flex;
+	align-items: flex-start;
+	margin: 4px 0 0 24px;
+	font-size: 12px;
+	line-height: 1.4;
+}
+
 .text-caption {
 	display: flex;
 	align-items: center;

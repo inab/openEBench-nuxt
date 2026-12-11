@@ -55,7 +55,11 @@
 				class="result-cards__summary pt-0 pb-0 text-caption text--grey"
 			>
 				<div>
-					<span>
+					<span v-if="isTermSearch">
+						Showing {{ visibleTools.length.toLocaleString() }} of the
+						{{ totalTools.toLocaleString() }} best matches, ranked by relevance
+					</span>
+					<span v-else>
 						Showing {{ visibleTools.length.toLocaleString() }} of
 						{{ totalTools.toLocaleString() }} tools
 					</span>
@@ -88,6 +92,11 @@ export default {
 			totalToolsGlobal: 'totalToolsGlobal',
 			searchedTerm: 'searchedTerm',
 		}),
+		// Term searches use /semantic-search, which returns only the top-ranked
+		// matches (max 200), so the total is "best matches", not all matches.
+		isTermSearch() {
+			return !!(this.searchedTerm || '').trim();
+		},
 	},
 };
 </script>

@@ -40,6 +40,16 @@ function buildQuery(state) {
 	return query;
 }
 
+// Free-text queries go to the semantic (hybrid dense + BM25) endpoint. It
+// returns the same shape as /search ({ tools, total_tools, stats }) but caps
+// results at the top 200 matches, ignores `searchIn`, and rejects a blank `q`
+// with a 400 — so a blank term (filter-only browsing) falls back to /search.
+function searchUrl(term, page, query) {
+	const q = (term || '').trim();
+	const endpoint = q ? '/semantic-search' : '/search';
+	return `${endpoint}?page=${page}&q=${encodeURIComponent(q)}${query}`;
+}
+
 function normalizeTool(tool) {
 	// handles arrays, null, undefined — but preserves 0
 	const pick = (val) => {
@@ -158,7 +168,7 @@ export default {
 					const query = buildQuery(state);
 					result = await this.cache.dispatch(
 						'tool/GET_URL',
-						`/search?page=0&q=${q}${query}`
+						searchUrl(q, 0, query)
 					);
 				}
 
@@ -201,7 +211,7 @@ export default {
 
 				const result = await this.cache.dispatch(
 					'tool/GET_URL',
-					`/search?page=0&q=${state.searchedTerm}${query}`
+					searchUrl(state.searchedTerm, 0, query)
 				);
 
 				const normalized = (result.tools || []).map(normalizeTool);
@@ -232,7 +242,7 @@ export default {
 			try {
 				// ✅ use the same endpoint initialSearch used when there's no search term
 				const url = state.searchedTerm
-					? `/search?page=${nextPage}&q=${state.searchedTerm}${state.query}`
+					? searchUrl(state.searchedTerm, nextPage, state.query)
 					: `/initial-search?page=${nextPage}`;
 
 				const result = await this.cache.dispatch('tool/GET_URL', url);
