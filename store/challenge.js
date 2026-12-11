@@ -22,6 +22,7 @@ export default {
 
 	actions: {
 		async getChallenge({ commit, dispatch }, params) {
+			commit('setError', false);
 			commit('setLoading', { challenge: true });
 			commit('setLoading', { datasets: true });
 			commit('setLoading', { participants: true });

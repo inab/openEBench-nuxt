@@ -36,4 +36,29 @@ describe('CommunityClassificationTable', () => {
 			CommunityClassificationTable.computed.selectedIds.call(localThis)
 		).toStrictEqual(['OEBE0020000000', 'OEBE0020000002', 'OEBE0020000001']);
 	});
+
+	it.each([
+		['/benchmarking/OEBC013', '/benchmarking/OEBC013'],
+		['/benchmarking/OEBC013/', '/benchmarking/OEBC013'],
+		['/projects/OEBC013', '/scientific/OEBC013'],
+		['/projects/OEBC013/', '/scientific/OEBC013'],
+	])(
+		'builds challenge links from %s without duplicate slashes',
+		(path, base) => {
+			const context = { $route: { path } };
+			const suffix = path.startsWith('/projects/') ? '?from=projects' : '';
+			const getChallengeLink = (challengePath) =>
+				CommunityClassificationTable.methods.getChallengeLink.call(
+					context,
+					challengePath
+				);
+
+			expect(getChallengeLink('OEBX0130000001')).toBe(
+				`${base}/OEBX0130000001${suffix}`
+			);
+			expect(getChallengeLink('OEBX0130000001/participants')).toBe(
+				`${base}/OEBX0130000001/participants${suffix}`
+			);
+		}
+	);
 });

@@ -7,7 +7,6 @@ module.exports = {
 		'@inb/oeb_visualizations': '<rootDir>/__mocks__/@inb/oeb_visualizations.js',
 	},
 	moduleFileExtensions: ['ts', 'js', 'vue', 'json'],
-	transformIgnorePatterns: ['/node_modules/(?!@inb/oeb-widgets)'],
 	transform: {
 		'^.+\\.ts$': 'ts-jest',
 		'^.+\\.js$': 'babel-jest',

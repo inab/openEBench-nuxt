@@ -111,6 +111,7 @@ export default {
 		'~/plugins/observatory',
 		'~/plugins/githubapp',
 		'~/plugins/pluralize',
+		'~/plugins/widget-elements',
 	],
 
 	// Auto import components: https://go.nuxtjs.dev/config-components
@@ -231,6 +232,7 @@ export default {
 
 	// Build Configuration: https://go.nuxtjs.dev/config-build
 	build: {
+		transpile: ['@inb/oeb-widgets-graphs'],
 		extend(config) {
 			config.module.rules.push({
 				test: /\.md$/,

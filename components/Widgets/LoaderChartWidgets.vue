@@ -1,20 +1,16 @@
 <template>
 	<div>
 		<br />
-		<LoaderWidgets
-			v-if="preparedData"
-			:data-chart="preparedData"
-		></LoaderWidgets>
+		<widget-element
+			v-if="isWidgetLoaded && preparedData"
+			:data="preparedData"
+			:type="visualizationType"
+		></widget-element>
 	</div>
 </template>
 <script>
-import LoaderWidgets from '@inb/oeb-widgets/components/LoaderWidgets.vue';
-
 export default {
 	name: 'LoaderChartWidgets',
-	components: {
-		LoaderWidgets,
-	},
 	props: {
 		data: {
 			type: Object,
@@ -32,10 +28,14 @@ export default {
 		return {
 			fetchedData: Object,
 			preparedData: null,
+			visualizationType: null,
+			isWidgetLoaded: false,
 		};
 	},
 	async mounted() {
-		await this.fetchDataAndRender(this.data);
+		this.fetchDataAndRender(this.data);
+		await import('@inb/oeb-widgets-graphs');
+		this.isWidgetLoaded = true;
 	},
 	methods: {
 		// Prepare data
@@ -44,8 +44,66 @@ export default {
 			this.loading = !data;
 			const visualization = data.datalink.inline_data.visualization;
 			const type = visualization.type;
+
+			if (type === 'radar-plot') {
+				const entries = data.datalink.inline_data.challenge_participants;
+				const participantLabel = data.label ?? data.name ?? '';
+				const dates = visualization.dates ?? data.dates;
+				const modification =
+					typeof dates === 'object' && dates !== null && 'modification' in dates
+						? dates.modification
+						: dates ?? null;
+				const metricIds = [
+					...new Set(
+						entries
+							.map((entry) => entry.label)
+							.filter((metricId) => metricId != null && metricId !== '')
+							.map((metricId) => String(metricId))
+					),
+				];
+				const metricsSeries = metricIds.map((metricId) => {
+					const metric = this.metrics.find((candidate) => {
+						const rawId =
+							candidate._metadata?.['level_2:metric_id'] ?? candidate._id;
+						return rawId != null && String(rawId) === metricId;
+					});
+
+					return {
+						metric_id: metricId,
+						title:
+							metric?.title ||
+							metric?.metrics_label ||
+							metric?.orig_id ||
+							metricId,
+						...(metric?.optimization
+							? { optimization: metric.optimization }
+							: {}),
+					};
+				});
+
+				this.preparedData = JSON.stringify({
+					_id: data._id ?? data.key,
+					challenge_participants: entries.map((entry) => ({
+						label: participantLabel,
+						metric_id: entry.label,
+						values: [{ v: entry.value, e: entry.error ?? 0 }],
+					})),
+					visualization: {
+						dates: { modification },
+						representations: [
+							{
+								type: 'radar-plot',
+								metrics_series: metricsSeries,
+							},
+						],
+					},
+				});
+				this.visualizationType = type;
+				return;
+			}
+
 			// Prepare the data to pass to the component
-			this.preparedData = {
+			const preparedData = {
 				_id: data._id,
 				dates: data.dates,
 				dataset_contact_ids: data.dataset_contact_ids,
@@ -65,14 +123,14 @@ export default {
 							metric_value: participant.metric_value,
 							stderr: participant.stderr,
 						};
-						this.preparedData.inline_data.challenge_participants.push(
+						preparedData.inline_data.challenge_participants.push(
 							preparedParticipant
 						);
 					}
 				);
 				// Process visualization data for BarPlot
 				const visualization = data.datalink.inline_data.visualization;
-				this.preparedData.inline_data.visualization = {
+				preparedData.inline_data.visualization = {
 					metric: visualization.metric,
 					type: visualization.type,
 				};
@@ -87,7 +145,7 @@ export default {
 							metric_y: participant.metric_y,
 							stderr_y: participant.stderr_y,
 						};
-						this.preparedData.inline_data.challenge_participants.push(
+						preparedData.inline_data.challenge_participants.push(
 							preparedParticipant
 						);
 					}
@@ -114,7 +172,7 @@ export default {
 					yAxis = visualization.y_axis;
 				}
 
-				this.preparedData.inline_data.visualization = {
+				preparedData.inline_data.visualization = {
 					type: visualization.type,
 					x_axis: xAxis,
 					y_axis: yAxis,
@@ -127,9 +185,9 @@ export default {
 					? visualization.optimization
 					: null;
 
-				this.preparedData.inline_data.visualization = {
+				preparedData.inline_data.visualization = {
 					type: visualization.type,
-					y_axis: visualization.yAxis ?? null,
+					y_axis: visualization.y_axis ?? null,
 					optimization,
 				};
 
@@ -144,7 +202,7 @@ export default {
 						lowerfence: participant.lowerfence,
 						upperfence: participant.upperfence,
 					};
-					this.preparedData.inline_data.challenge_participants.push(
+					preparedData.inline_data.challenge_participants.push(
 						preparedParticipant
 					);
 				});
@@ -154,6 +212,7 @@ export default {
 
 			// Check the display type and set the corresponding status
 			if (visualization && type) {
+				this.preparedData = JSON.stringify(preparedData);
 				this.visualizationType = type;
 			}
 		},

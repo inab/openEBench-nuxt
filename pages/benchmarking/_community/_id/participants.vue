@@ -19,13 +19,27 @@
 			</p>
 		</div>
 
+		<v-skeleton-loader
+			v-if="
+				initialLoading ||
+				$store.state.challenge.loading.challenge ||
+				$store.state.challenge.loading.participants
+			"
+			class="mb-5"
+			type="heading, list-item-three-line"
+		/>
+		<div
+			v-else-if="$store.state.challenge.error"
+			class="block-error"
+			align="center"
+		>
+			<ApiError />
+		</div>
+
 		<!-- Participants and metrics available. -->
-		<div v-if="participants.length > 0">
+		<div v-else-if="participants.length > 0">
 			<v-skeleton-loader
-				v-if="
-					$store.state.challenge.loading.participants ||
-					$store.state.challenge.loading.metrics
-				"
+				v-if="$store.state.challenge.loading.metrics"
 				class="mb-5"
 				type="heading, list-item-three-line"
 			/>
@@ -100,16 +114,17 @@
 						:value="item._id"
 						:transition="false"
 					>
-						<!-- No Visualization -->
-						<div
-							class="text--secondary mt-6 mx-10"
-							align="center"
-							color="rgba(0, 0, 0, 0.6)"
-						>
+						<LoaderChartWidgets
+							v-if="radarData"
+							:key="tab"
+							:data="radarData"
+							:metrics="metrics"
+						/>
+						<div v-else class="text--secondary mt-6 mx-10" align="center">
 							<v-img :src="illustration" contain max-height="300" />
 							<h2>No chart available.</h2>
 							<p class="text-h6">
-								No visual representation implemented yet. Check back soon!
+								No participant metrics are available to visualize.
 							</p>
 						</div>
 					</v-tab-item>
@@ -128,14 +143,24 @@
 <script>
 import { mapGetters } from 'vuex';
 import ChallengeParticipantMetricsTable from '~/components/Challenges/ChallengeParticipantMetricsTable';
+import LoaderChartWidgets from '~/components/Widgets/LoaderChartWidgets';
+import ApiError from '~/components/Molecules/ApiError';
 import NoDataAvailable from '~/layouts/noDataAvailable.vue';
+
+const METRIC_ID_KEY = 'level_2:metric_id';
 
 export default {
 	name: 'CommunityChallengeParticipantsPage',
-	components: { ChallengeParticipantMetricsTable, NoDataAvailable },
+	components: {
+		ChallengeParticipantMetricsTable,
+		LoaderChartWidgets,
+		ApiError,
+		NoDataAvailable,
+	},
 	data() {
 		return {
 			hostName: this.$config.OEB_LEGACY_ANGULAR_URI,
+			initialLoading: true,
 			tab: null,
 			illustration: require('~/static/images/illustrations/empty-state.svg'),
 			pagination: {
@@ -211,6 +236,45 @@ export default {
 				participants: this.participants,
 				metrics: sortedMetricsIds.map((mI) => metricsIdsDict[mI].metric),
 				dataMatrix,
+			};
+		},
+		radarData() {
+			const participant = this.participants.find(
+				(item) => item._id === this.tab
+			);
+			if (!participant) return null;
+
+			const assessments = participant.assessments.filter(
+				(assessment) =>
+					assessment.datalink?.inline_data &&
+					!assessment.datalink.inline_data.hide
+			);
+			if (assessments.length === 0) return null;
+
+			const dates =
+				assessments.find((assessment) => assessment.dates?.modification)
+					?.dates ?? null;
+
+			return {
+				_id: participant._id,
+				label: participant.participant_label,
+				dates,
+				datalink: {
+					inline_data: {
+						challenge_participants: assessments.map((assessment) => ({
+							label:
+								assessment._metadata?.[METRIC_ID_KEY] ??
+								assessment.depends_on?.metrics_id ??
+								'',
+							value: assessment.datalink.inline_data.value,
+							error: assessment.datalink.inline_data.error,
+						})),
+						visualization: {
+							type: 'radar-plot',
+							dates,
+						},
+					},
+				},
 			};
 		},
 		breadcrumbs() {
@@ -311,9 +375,15 @@ export default {
 	mounted() {
 		this.$parent.$emit('emitBreadcrumbs', this.breadcrumbs);
 		if (this.$store.state.challenge.challenge._id !== this.$route.params.id) {
-			this.$store.dispatch('challenge/getChallenge', {
-				id: this.$route.params.id,
-			});
+			this.$store
+				.dispatch('challenge/getChallenge', {
+					id: this.$route.params.id,
+				})
+				.finally(() => {
+					this.initialLoading = false;
+				});
+		} else {
+			this.initialLoading = false;
 		}
 
 		if (this.participants.length > 0) {

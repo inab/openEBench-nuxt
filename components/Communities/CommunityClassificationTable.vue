@@ -90,10 +90,9 @@ export default {
 	},
 	methods: {
 		getChallengeLink(challengePath) {
-			const currentPath = this.$route.path.replace(
-				'/projects/',
-				'/scientific/'
-			);
+			const currentPath = this.$route.path
+				.replace('/projects/', '/scientific/')
+				.replace(/\/+$/, '');
 
 			// Only add the query parameter if we're actually in the projects section
 			const fromProjects = this.$route.path.includes('/projects/');
