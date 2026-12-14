@@ -16,27 +16,31 @@
 
 			<!-- Description -->
 			<div v-if="!$store.state.challenge.loading.datasets">
-				<div v-for="(item, index) in datasets" :key="index">
+				<div v-for="(plot, index) in plots" :key="plot.key">
 					<div v-if="index == tab">
-						<div v-if="item">
+						<div
+							v-if="
+								plot.data.datalink &&
+								plot.data.datalink.inline_data &&
+								plot.data.datalink.inline_data.visualization
+							"
+						>
 							<ChartDescriptionCard
-								:data="item"
+								:data="plot.data"
 								:challenge_label="challenge.challenge_label"
+								:representation="plot.representation"
 							></ChartDescriptionCard>
 						</div>
 					</div>
 				</div>
 			</div>
 		</div>
-		<v-skeleton-loader
-			v-if="$store.state.challenge.loading.datasets"
-			type="card-heading, image"
-		/>
+		<PlotLoading v-if="$store.state.challenge.loading.datasets" />
 		<div v-else-if="$store.state.challenge.error" class="block-error">
 			<ApiError />
 		</div>
 		<!-- Check if datasets exist and have items -->
-		<div v-else-if="datasets && datasets.length > 0">
+		<div v-else-if="plots.length > 0">
 			<h2 class="text-h6 mt-8 mx-3">
 				Choose the metrics you want to visualize in the diagram:
 			</h2>
@@ -47,41 +51,28 @@
 				mandatory
 				class="mx-3"
 			>
-				<v-chip v-for="item in datasets" :key="item._id">
-					<span
-						v-if="item.datalink.inline_data.visualization.type == 'box-plot'"
-					>
-						{{ item.datalink.inline_data.visualization.available_metrics[0] }}
-					</span>
-					<span v-else>
-						{{
-							item.datalink.inline_data.visualization.type == '2D-plot'
-								? item.datalink.inline_data.visualization.x_axis +
-								  ' + ' +
-								  item.datalink.inline_data.visualization.y_axis
-								: item.datalink.inline_data.visualization.metric
-						}}
-					</span>
+				<v-chip
+					v-for="plot in plots"
+					:key="plot.key"
+					class="plot-chip"
+					:title="plot.fullLabel"
+				>
+					{{ plot.label }}
 				</v-chip>
 			</v-chip-group>
 			<v-tabs-items v-model="tab" class="mx-4">
 				<v-tab-item
-					v-for="(item, index) in datasets"
-					:key="index"
+					v-for="(plot, index) in plots"
+					:key="plot.key"
 					:transition="false"
 				>
 					<div v-if="index == tab">
-						<div v-if="item">
+						<div>
 							<LoaderChartWidgets
-								:data="item"
+								:data="plot.data"
 								:metrics="metrics"
+								:representation="plot.representation"
 							></LoaderChartWidgets>
-						</div>
-						<div v-else>
-							<v-progress-circular
-								indeterminate
-								color="primary"
-							></v-progress-circular>
 						</div>
 					</div>
 				</v-tab-item>
@@ -101,6 +92,7 @@
 <script>
 import { mapGetters } from 'vuex';
 import LoaderChartWidgets from '~/components/Widgets/LoaderChartWidgets';
+import PlotLoading from '~/components/Widgets/PlotLoading';
 import ChartDescriptionCard from '~/components/Cards/ChartDescriptionCard';
 import ApiError from '~/components/Molecules/ApiError';
 
@@ -108,6 +100,7 @@ export default {
 	name: 'CommunityChallengePlotsPage',
 	components: {
 		LoaderChartWidgets,
+		PlotLoading,
 		ChartDescriptionCard,
 		ApiError,
 	},
@@ -129,6 +122,94 @@ export default {
 			currentEvent: 'currentEvent',
 			community: 'community',
 		}),
+		plots() {
+			const plots = (this.datasets || []).flatMap((data, datasetIndex) => {
+				const visualization = data.datalink?.inline_data?.visualization;
+				const representations = visualization?.representations;
+				const options =
+					Array.isArray(representations) && representations.length
+						? representations
+						: [null];
+				return options.map((representation, index) => {
+					const type = representation?.type ?? visualization?.type;
+					let label;
+					let fullLabel;
+					if (representation) {
+						const metricSeries = Array.isArray(representation.metrics_series)
+							? representation.metrics_series
+							: [];
+						const metricIds = metricSeries
+							.map((metric) => metric?.metric_id || metric?.title)
+							.filter(Boolean);
+						const participants =
+							data.datalink?.inline_data?.challenge_participants;
+						const toolNames = [
+							...new Set(
+								(Array.isArray(participants) ? participants : [])
+									.map(
+										(participant) => participant?.label || participant?.tool_id
+									)
+									.filter((name) => typeof name === 'string' && name.trim())
+									.map((name) => name.trim())
+							),
+						];
+						const plotNames = {
+							'radar-plot':
+								typeof representation.type_group_id === 'string' &&
+								representation.type_group_id.includes('technical')
+									? 'Technical radar plot'
+									: 'Radar plot',
+							'aggregated-bar-plot': 'Aggregated bar plot',
+							'technical-raw-plot': 'Technical metric bar plots',
+						};
+						const plotName = plotNames[type] || type || 'Visualization';
+						const metricLabel = `${metricIds.length} ${
+							metricIds.length === 1 ? 'metric' : 'metrics'
+						}`;
+						const shortNames = toolNames
+							.slice(0, 2)
+							.map((name) =>
+								name.length > 20 ? `${name.slice(0, 17)}...` : name
+							);
+						const toolLabel =
+							toolNames.length > 2
+								? `${shortNames.join(' + ')} + ${toolNames.length - 2} more`
+								: shortNames.join(' + ');
+						label = [plotName, metricLabel, toolLabel]
+							.filter(Boolean)
+							.join(' | ');
+						fullLabel = toolNames.join(' + ') || undefined;
+					} else if (type === '2D-plot') {
+						label = [visualization.x_axis, visualization.y_axis]
+							.filter(Boolean)
+							.join(' + ');
+					} else if (type === 'box-plot') {
+						label = visualization.available_metrics?.[0];
+					} else {
+						label = visualization?.metric;
+					}
+					return {
+						key: `${data._id || datasetIndex}-${index}`,
+						data,
+						representation,
+						label:
+							label || type || data._id || `Visualization ${datasetIndex + 1}`,
+						fullLabel,
+					};
+				});
+			});
+			const labelCounts = plots.reduce((counts, plot) => {
+				counts[plot.label] = (counts[plot.label] || 0) + 1;
+				return counts;
+			}, {});
+			return plots.map((plot) => ({
+				...plot,
+				label:
+					labelCounts[plot.label] > 1
+						? `${plot.label} (${plot.data._id || plot.key})`
+						: plot.label,
+			}));
+		},
 		breadcrumbs() {
 			// Check if user came from projects page
 			const fromProjects = this.$route.query.from === 'projects';
@@ -230,6 +311,19 @@ export default {
 <style scoped>
 .container {
 	max-width: 1300px !important;
+}
+
+.plot-chip {
+	max-width: 100%;
+	height: auto;
+	min-height: 32px;
+	padding-top: 4px;
+	padding-bottom: 4px;
+}
+
+.plot-chip ::v-deep .v-chip__content {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .block-error {

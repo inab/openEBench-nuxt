@@ -1,7 +1,7 @@
 <template>
-	<div v-if="data.datalink.inline_data.visualization.type">
+	<div v-if="plotType">
 		<!-- Scatter -->
-		<div v-if="data.datalink.inline_data.visualization.type === '2D-plot'">
+		<div v-if="plotType === '2D-plot'">
 			<p>
 				In this Scatter plot two metrics from the challenge
 				<strong> {{ challenge_label }} </strong> are represented in the X and Y
@@ -33,9 +33,7 @@
 		</div>
 
 		<!-- Barplot -->
-		<div
-			v-else-if="data.datalink.inline_data.visualization.type === 'bar-plot'"
-		>
+		<div v-else-if="plotType === 'bar-plot'">
 			<p>
 				In this Bar plot one metric from the challenge
 				<strong> {{ challenge_label }} </strong> is represented in Y axis,
@@ -59,9 +57,7 @@
 		</div>
 
 		<!-- Box Plot -->
-		<div
-			v-else-if="data.datalink.inline_data.visualization.type === 'box-plot'"
-		>
+		<div v-else-if="plotType === 'box-plot'">
 			<p>
 				In this Box Plot the results of a benchmarking challenge,
 				<strong> {{ challenge_label }} </strong> display the representation of
@@ -83,6 +79,29 @@
 				visualization ordered by median value of each participant.
 			</v-alert>
 		</div>
+		<div v-else-if="plotType === 'radar-plot'">
+			<p>
+				This radar plot compares participant results across the metrics in the
+				<strong>{{ challenge_label }}</strong> challenge. Each axis represents a
+				metric. Use the legend to show or hide participants, and hover over a
+				metric to inspect its values.
+			</p>
+		</div>
+		<div v-else-if="plotType === 'aggregated-bar-plot'">
+			<p>
+				This plot compares participants across the metrics in the
+				<strong>{{ challenge_label }}</strong> challenge. Bars are normalized
+				separately for each metric; compare participants within a metric rather
+				than bar heights across different metrics.
+			</p>
+		</div>
+		<div v-else-if="plotType === 'technical-raw-plot'">
+			<p>
+				These plots compare participant measurements for each metric in the
+				<strong>{{ challenge_label }}</strong> challenge. Each chart uses the
+				metric's original units and its own axis.
+			</p>
+		</div>
 	</div>
 </template>
 <script>
@@ -96,6 +115,18 @@ export default {
 		challenge_label: {
 			type: String,
 			required: true,
+		},
+		representation: {
+			type: Object,
+			default: null,
+		},
+	},
+	computed: {
+		plotType() {
+			return (
+				this.representation?.type ??
+				this.data.datalink?.inline_data?.visualization?.type
+			);
 		},
 	},
 };

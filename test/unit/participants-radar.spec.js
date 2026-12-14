@@ -1,10 +1,24 @@
 import { mount } from '@vue/test-utils';
 import ParticipantsPage from '../../pages/benchmarking/_community/_id/participants.vue';
+import LoaderChartWidgets from '../../components/Widgets/LoaderChartWidgets.vue';
 import '../../plugins/widget-elements';
 
 jest.mock('@inb/oeb-widgets-graphs', () => ({}));
 
 describe('participants radar plot', () => {
+	beforeEach(() => {
+		jest
+			.spyOn(LoaderChartWidgets.methods, 'waitForChart')
+			.mockImplementation(function () {
+				this.isChartLoading = false;
+				clearTimeout(this.chartTimeout);
+			});
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
 	it('shows loading feedback before displaying the empty state', async () => {
 		let resolveChallenge;
 		const store = {
@@ -31,7 +45,7 @@ describe('participants radar plot', () => {
 					currentEvent: () => null,
 					community: () => ({}),
 				},
-				actions: {},
+				actions: { getCommunity: jest.fn() },
 				state: () => ({ loading: {}, community: {} }),
 			},
 		};
@@ -111,7 +125,7 @@ describe('participants radar plot', () => {
 					currentEvent: () => null,
 					community: () => ({}),
 				},
-				actions: {},
+				actions: { getCommunity: jest.fn() },
 				state: () => ({
 					loading: {},
 					community: {},

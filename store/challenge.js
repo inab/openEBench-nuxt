@@ -203,36 +203,30 @@ export default {
 			}
 		},
 
-		getGraphData({ state, commit }) {
-			state.datasets.forEach(async (dataset, i, datasets) => {
-				const id = dataset._id;
-				// TODO remove if statement, once more visualizations are consuming the widget endpoint
-				const response =
-					dataset.datalink.inline_data.visualization.type === 'bar-plot' ||
-					dataset.datalink.inline_data.visualization.type === 'box-plot'
-						? await this.$graphql
-								.$get(
-									`/widget/${dataset.datalink.inline_data.visualization.type}/${
-										dataset._id
-									}${
-										dataset.datalink.inline_data.visualization.type ===
-										'box-plot'
-											? '?log2=true'
-											: ''
-									}`
-								)
-								.catch(() => {
-									return [];
-								})
-						: [];
-				await commit('setDatasetGraphData', { id, response });
-
-				if (i + 1 === datasets.length)
-					commit('setLoading', { datasets: false });
-			});
-
-			if (state.datasets.length === 0)
-				commit('setLoading', { datasets: false });
+		async getGraphData({ state, commit }) {
+			await Promise.all(
+				state.datasets.map(async (dataset) => {
+					const id = dataset._id;
+					const type = dataset.datalink?.inline_data?.visualization?.type;
+					// TODO remove if statement, once more visualizations are consuming the widget endpoint
+					let response = [];
+					let error = false;
+					if (type === 'bar-plot' || type === 'box-plot') {
+						try {
+							response = await this.$graphql.$get(
+								`/widget/${type}/${id}${
+									type === 'box-plot' ? '?log2=true' : ''
+								}`
+							);
+						} catch (cause) {
+							console.error(`Failed to load graph data for ${id}`, cause);
+							error = true;
+						}
+					}
+					commit('setDatasetGraphData', { id, response, error });
+				})
+			);
+			commit('setLoading', { datasets: false });
 		},
 	},
 
@@ -351,8 +345,12 @@ export default {
 				});
 			});
 		},
-		setDatasetGraphData(state, { id, response }) {
-			state.datasets.find((x) => x._id === id).graphData = response;
+		setDatasetGraphData(state, { id, response, error }) {
+			const dataset = state.datasets.find((x) => x._id === id);
+			if (dataset) {
+				dataset.graphData = response;
+				dataset.graphDataError = error;
+			}
 		},
 		setLoading(state, loading) {
 			state.loading[Object.keys(loading)[0]] = loading[Object.keys(loading)[0]];
