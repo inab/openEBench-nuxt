@@ -8,9 +8,11 @@
 			class="loading-bar"
 		></v-progress-linear>
 		<main-header :vre-href="$config.VRE_URI" />
-		<v-main>
+		<v-main class="layout-main">
 			<breadcrumbs-bar v-if="breadcrumbs.length > 0" :items="breadcrumbs" />
-			<Nuxt @emitBreadcrumbs="handleBreadcrumbs" />
+			<div class="page-content">
+				<Nuxt @emitBreadcrumbs="handleBreadcrumbs" />
+			</div>
 			<back-to-top />
 			<Footer ref="Footer" class="mt-16" />
 		</v-main>
@@ -74,6 +76,15 @@ export default {
 </script>
 
 <style scoped>
+.layout-main ::v-deep .v-main__wrap {
+	display: flex;
+	flex-direction: column;
+}
+
+.page-content {
+	flex: 1 0 auto;
+}
+
 .is-loading {
 	cursor: wait;
 }
