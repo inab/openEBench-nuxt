@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import EventIndexPage from './events.vue';
 import MockCommunity from '~/test/unit/mockData/Community';
 import MockEvents from '~/test/unit/mockData/Events';
+import CommunityInfo from '~/components/Communities/CommunityInfo';
 
 const factory = (mockStore, route) => {
 	return mount(EventIndexPage, {
@@ -82,6 +83,13 @@ describe('Event Index Page', () => {
 	it('is instantiated', () => {
 		const wrapper = factory(mockStore, routeWithOutEventQuery);
 		expect(wrapper).toBeTruthy();
+	});
+
+	it('opens the community description initially', () => {
+		const wrapper = factory(mockStore, routeWithOutEventQuery);
+		expect(
+			wrapper.findComponent(CommunityInfo).props('initiallyExpanded')
+		).toBe(true);
 	});
 
 	it('calls store actions if community id URL param is not equal community in store', () => {

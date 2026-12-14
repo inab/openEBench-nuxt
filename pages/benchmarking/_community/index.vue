@@ -10,6 +10,7 @@
 			<community-info
 				:community="community"
 				:community-references="communityReferences"
+				initially-expanded
 			/>
 		</v-container>
 		<v-tabs

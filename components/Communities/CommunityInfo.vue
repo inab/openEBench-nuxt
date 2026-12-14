@@ -74,10 +74,11 @@ export default {
 	props: {
 		community: { type: Object, required: true },
 		communityReferences: { type: Array, required: false, default: () => [] },
+		initiallyExpanded: { type: Boolean, default: false },
 	},
 	data() {
 		return {
-			expand: false,
+			expand: this.initiallyExpanded,
 		};
 	},
 	computed: {

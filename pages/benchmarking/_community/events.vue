@@ -9,6 +9,7 @@
 			v-else
 			:community="community"
 			:community-references="communityReferences"
+			initially-expanded
 		/>
 		<h2 class="text-h5 mt-10">Please choose an event:</h2>
 		<p class="text-body-2 text--secondary d-flex align-center mt-3">

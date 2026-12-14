@@ -3,6 +3,7 @@ import CommunityPage from './index.vue';
 import MockCommunity from '~/test/unit/mockData/Community';
 import MockEvent from '~/test/unit/mockData/Event';
 import MockEvents from '~/test/unit/mockData/Events';
+import CommunityInfo from '~/components/Communities/CommunityInfo';
 
 const factory = (mockStore, route) => {
 	return shallowMount(CommunityPage, {
@@ -85,6 +86,13 @@ describe('CommunityPage', () => {
 	it('is instantiated', () => {
 		const wrapper = factory(mockStore, routeWithOutEventQuery);
 		expect(wrapper).toBeTruthy();
+	});
+
+	it('opens the community description initially', () => {
+		const wrapper = factory(mockStore, routeWithOutEventQuery);
+		expect(
+			wrapper.findComponent(CommunityInfo).props('initiallyExpanded')
+		).toBe(true);
 	});
 
 	it('calls store actions if community id URL param is not equal community in store', () => {
