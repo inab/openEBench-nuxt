@@ -281,6 +281,12 @@ export default {
 			// Check if user came from projects page
 			const fromProjects = this.$route.query.from === 'projects';
 			const projectId = this.$route.params.community;
+			const challenge =
+				this.challenge?._id === this.$route.params.id ? this.challenge : null;
+			const challengeName =
+				challenge?.name || challenge?.challenge_label || 'Challenge';
+			const community =
+				this.community?._id === projectId ? this.community : null;
 
 			if (fromProjects) {
 				// Breadcrumbs when coming from projects
@@ -298,14 +304,14 @@ export default {
 						to: '/projects',
 					},
 					{
-						text: this.community.acronym,
+						text: community?.acronym || community?.name || projectId,
 						disabled: false,
 						exact: true,
 						to: `/projects/${projectId}`,
 					},
 					{
-						text: this.challenge ? this.challenge.challenge_label : 'Challenge',
-						disabled: true,
+						text: challengeName,
+						disabled: false,
 						exact: true,
 						to: `../${this.$route.params.id}?from=projects`,
 					},
@@ -331,24 +337,23 @@ export default {
 					},
 					{
 						text:
-							(this.community.acronym
-								? this.community.acronym
-								: this.$route.params.community) + ' Events',
+							(community?.acronym || this.$route.params.community) + ' Events',
 						disabled: false,
 						exact: true,
 						to: '../events',
 					},
 					{
-						text: this.currentEvent
-							? this.currentEvent.name
-							: this.$route.params.community + ' Results',
+						text:
+							community && this.currentEvent
+								? this.currentEvent.name
+								: this.$route.params.community + ' Results',
 						disabled: false,
 						exact: true,
 						to: '../?event=' + this.$route.params.id,
 					},
 					{
-						text: this.challenge ? this.challenge.challenge_label : '',
-						disabled: true,
+						text: challengeName,
+						disabled: false,
 						exact: true,
 						to: '../' + this.$route.params.id,
 					},
@@ -374,6 +379,11 @@ export default {
 	},
 	mounted() {
 		this.$parent.$emit('emitBreadcrumbs', this.breadcrumbs);
+		if (this.community?._id !== this.$route.params.community) {
+			this.$store.dispatch('community/getCommunity', {
+				id: this.$route.params.community,
+			});
+		}
 		if (this.$store.state.challenge.challenge._id !== this.$route.params.id) {
 			this.$store
 				.dispatch('challenge/getChallenge', {
